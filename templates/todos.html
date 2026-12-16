@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My To-Do List{% endblock %}
+{% block content %}
+<h2>{{ current_user.username }}'s To-Do List</h2>
+<form method="POST" style="display:flex; gap:8px;">
+    <input type="text" name="title" placeholder="New task..." maxlength="200" required style="margin:0;">
+    <button type="submit">Add</button>
+</form>
+<ul style="list-style:none; padding:0; margin-top:20px;">
+    {% for task in tasks %}
+        <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #e5e7eb;">
+            <span>{{ task.title }}</span>
+            <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="margin:0;">
+                <button type="submit" style="background:#ef4444; padding:6px 12px;">Delete</button>
+            </form>
+        </li>
+    {% else %}
+        <li style="color:#6b7280; padding-top:12px;">No tasks yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}
