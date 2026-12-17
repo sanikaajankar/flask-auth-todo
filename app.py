@@ -5,6 +5,7 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import SQLAlchemyError
 from models import Task, User, db
+from security import validate_password_strength
 
 USERNAME_RE = re.compile(r'^[A-Za-z0-9_]{3,30}$')
 
@@ -27,17 +28,19 @@ with app.app_context():
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    """Render registration page and create a new user account."""
+    """Register a user after enforcing password strength checks and salted hashing."""
     if current_user.is_authenticated:
         return redirect(url_for('todos'))
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
         if not USERNAME_RE.match(username):
-            flash('Username must be 3-30 alphanumeric/underscore characters.', 'error')
+            flash('Username must be 3-30 alphanumeric or underscore characters.', 'error')
             return render_template('register.html'), 400
-        if len(password) < 6:
-            flash('Password must be at least 6 characters.', 'error')
+        strength_errors = validate_password_strength(password)
+        if strength_errors:
+            for err in strength_errors:
+                flash(err, 'error')
             return render_template('register.html'), 400
         if User.query.filter_by(username=username).first():
             flash('Username already taken.', 'error')
@@ -46,13 +49,13 @@ def register():
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        flash('Registration successful! Please log in.', 'success')
+        flash('Account created with salted password hash! Please log in.', 'success')
         return redirect(url_for('login'))
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    """Render login page and authenticate existing users."""
+    """Authenticate user by verifying password against stored salted hash."""
     if current_user.is_authenticated:
         return redirect(url_for('todos'))
     if request.method == 'POST':
@@ -69,7 +72,7 @@ def login():
 @app.route('/logout', methods=['GET', 'POST'])
 @login_required
 def logout():
-    """Log out the current user and redirect to login."""
+    """End the active user session."""
     logout_user()
     flash('You have been logged out.', 'success')
     return redirect(url_for('login'))
@@ -77,7 +80,7 @@ def logout():
 @app.route('/', methods=['GET', 'POST'])
 @login_required
 def todos():
-    """Protected to-do list restricted to the currently logged-in user."""
+    """Protected to-do list scoped to the logged-in user."""
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         if title and len(title) <= 200:
@@ -93,7 +96,7 @@ def todos():
 @app.route('/delete/<int:task_id>', methods=['POST'])
 @login_required
 def delete_task(task_id):
-    """Delete a task only if it belongs to the current user."""
+    """Delete a task owned by the current user."""
     task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
     db.session.delete(task)
     db.session.commit()
