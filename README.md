@@ -1,15 +1,8 @@
-# Flask Authenticated To-Do List
+# Secure Flask Authenticated To-Do App
 
-A full-stack task manager built with Python, Flask, Flask-Login, and SQLite featuring user registration, login, logout, password hashing, and user-isolated to-do lists.
+A refactored Flask + Flask-Login task manager enforcing multi-criteria password strength checks and salted PBKDF2-SHA256 password hashing (`salt_length=16`), storing only cryptographic hashes in SQLite.
 
-## Routes
-- `GET, POST /register` — Create a new user account with hashed passwords
-- `GET, POST /login` — Authenticate and start a user session
-- `GET, POST /logout` — End the active user session (`@login_required`)
-- `GET, POST /` — View and add tasks restricted to the logged-in user (`@login_required`)
-- `POST /delete/<task_id>` — Delete a task owned by the logged-in user
-
-## How to Run Locally
-1. Install dependencies: `pip install -r requirements.txt`
-2. Run the server: `python app.py`
-3. Open `http://localhost:5000/` in your browser.
+## Security Architecture
+- **`security.py`**: Enforces password strength (8+ chars, uppercase, lowercase, digit, special character) and generates salted hashes via `werkzeug.security.generate_password_hash(..., method='pbkdf2:sha256', salt_length=16)`.
+- **`models.py`**: Stores only `password_hash`—plaintext passwords are never persisted.
+- **`app.py`**: Validates password strength during `/register`, verifies salted hashes during `/login`, and protects `/` and `/delete/<id>` with `@login_required`.
