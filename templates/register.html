@@ -2,10 +2,13 @@
 {% block title %}Register{% endblock %}
 {% block content %}
 <h2>Create Account</h2>
+<p style="font-size:0.9rem; color:#4b5563;">
+    Password must be at least 8 characters with uppercase, lowercase, number, and special character.
+</p>
 <form method="POST">
     <label>Username</label>
     <input type="text" name="username" required>
-    <label>Password (min 6 chars)</label>
+    <label>Strong Password</label>
     <input type="password" name="password" required>
     <button type="submit">Register</button>
 </form>
