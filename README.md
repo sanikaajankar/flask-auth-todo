@@ -1,8 +1,8 @@
-# Secure Flask Authenticated To-Do App
+# Flask Authenticated To-Do App (CSRF & Secure Cookies)
 
-A refactored Flask + Flask-Login task manager enforcing multi-criteria password strength checks and salted PBKDF2-SHA256 password hashing (`salt_length=16`), storing only cryptographic hashes in SQLite.
+A secure Flask + Flask-Login task manager featuring global CSRF protection across all forms (`register`, `login`, `task creation`, and `task deletion`) and hardened session cookie flags (`HttpOnly`, `Secure`, `SameSite`).
 
-## Security Architecture
-- **`security.py`**: Enforces password strength (8+ chars, uppercase, lowercase, digit, special character) and generates salted hashes via `werkzeug.security.generate_password_hash(..., method='pbkdf2:sha256', salt_length=16)`.
-- **`models.py`**: Stores only `password_hash`—plaintext passwords are never persisted.
-- **`app.py`**: Validates password strength during `/register`, verifies salted hashes during `/login`, and protects `/` and `/delete/<id>` with `@login_required`.
+## Security Features
+- **CSRF Protection (`Flask-WTF`)**: `CSRFProtect(app)` validates `{{ csrf_token() }}` on every POST request (`register`, `login`, `todos`, and `delete_task`).
+- **Secure Session Cookies**: Configured with `SESSION_COOKIE_HTTPONLY = True`, `SESSION_COOKIE_SECURE = True`, `SESSION_COOKIE_SAMESITE = 'Lax'`, and `REMEMBER_COOKIE_HTTPONLY = True` / `REMEMBER_COOKIE_SECURE = True`.
+- **Salted Password Hashing & Strength Validation**: Enforces strong passwords and stores only PBKDF2-SHA256 salted hashes.
